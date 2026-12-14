@@ -50,10 +50,11 @@ hooks.update.push(dt => {
     prompt.textContent = 'H: dismount';
     if (P.speed > 8) {
       const now = performance.now();
-      for (const e of enemies) {
+      for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
         if (e.dead || (e.trampAt && now - e.trampAt < 600)) continue;
         if (Math.hypot(e.g.position.x - P.pos.x, e.g.position.z - P.pos.z) < 1.7) {
-          e.trampAt = now; burst(new T.Vector3(e.g.position.x, 1, e.g.position.z), 0xc89a5a, 8, 4);
+          e.trampAt = now; burst(e.g.position.x, 1, e.g.position.z, 0xc89a5a, 8, 4);
           damageEnemy(e, 90, false); toast('Trampled!', 700);
         }
       }

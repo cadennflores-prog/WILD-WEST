@@ -20,6 +20,9 @@ registerType('boss', {
   build(e, mk) { mk(.36, .04, .36, 0xe8b445, 0, 1.9, 0, null, 'head'); }
 });
 
+// Reusable scratch objects (no allocations in the game loop)
+const _o = new T.Vector3(), _dir = new T.Vector3(), _sq = { x: 0, z: 0 };
+let poolWave = -1, poolList = [], poolTot = 0;
 const R = v => Array.isArray(v) ? rand(v[0], v[1]) : v;
 
 export function makeEnemy(id) {
@@ -52,10 +55,12 @@ export function makeEnemy(id) {
 export function aliveCount() { let n = 0; for (const e of enemies) if (!e.dead) n++; return n; }
 
 export function pickType(wave) {
-  const pool = Object.values(types).filter(d => !d.special && d.minWave <= wave);
-  let tot = 0; for (const d of pool) tot += d.weight;
-  let r = Math.random() * tot;
-  for (const d of pool) { r -= d.weight; if (r <= 0) return d.id; }
+  if (poolWave !== wave) {             // rebuild the weighted list only when the wave changes
+    poolWave = wave; poolList = Object.values(types).filter(d => !d.special && d.minWave <= wave);
+    poolTot = 0; for (const d of poolList) poolTot += d.weight;
+  }
+  let r = Math.random() * poolTot;
+  for (let i = 0; i < poolList.length; i++) { r -= poolList[i].weight; if (r <= 0) return poolList[i].id; }
   return 'outlaw';
 }
 export function spawnEnemy(id) {
@@ -63,17 +68,17 @@ export function spawnEnemy(id) {
   for (let k = 0; k < 14 && !ok; k++) {
     const a = rand(0, 6.283), r = rand(40, 60);
     x = Math.max(-78, Math.min(78, P.pos.x + Math.cos(a) * r)); z = Math.max(-72, Math.min(52, P.pos.z + Math.sin(a) * r));
-    const t = { x, z }; resolve(t, .7);
-    ok = Math.hypot(t.x - x, t.z - z) < .01 && Math.hypot(x - P.pos.x, z - P.pos.z) > 28;
+    _sq.x = x; _sq.z = z; resolve(_sq, .7);
+    ok = Math.hypot(_sq.x - x, _sq.z - z) < .01 && Math.hypot(x - P.pos.x, z - P.pos.z) > 28;
   }
   if (!ok) { x = pick([-1, 1]) * rand(20, 60); z = -68; }
   const e = makeEnemy(id); e.g.position.set(x, 0, z); scene.add(e.g); enemies.push(e);
   return e;
 }
 function hasLOS(e) {
-  const o = new T.Vector3(e.g.position.x, 1.4, e.g.position.z), d = new T.Vector3(P.pos.x, P.pos.y + 1.5, P.pos.z).sub(o);
-  const dist = d.length(); d.normalize();
-  ray.set(o, d); ray.far = Math.max(.1, dist - .6);
+  _o.set(e.g.position.x, 1.4, e.g.position.z); _dir.set(P.pos.x, P.pos.y + 1.5, P.pos.z).sub(_o);
+  const dist = _dir.length(); _dir.normalize();
+  ray.set(_o, _dir); ray.far = Math.max(.1, dist - .6);
   return ray.intersectObjects(solids, false).length === 0;
 }
 function angLerp(a, b, t) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * t; }
@@ -101,12 +106,12 @@ export function updateEnemies(dt) {
     }
     const fx = dx / dist, fz = dz / dist, sp = e.speed * dt;
     g.position.x += (fx * mv + fz * st) * sp; g.position.z += (fz * mv - fx * st) * sp;
-    for (const o of enemies) {
-      if (o === e || o.dead) continue;
+    for (let j = 0; j < enemies.length; j++) {
+      const o = enemies[j]; if (o === e || o.dead) continue;
       const ox = g.position.x - o.g.position.x, oz = g.position.z - o.g.position.z, od = Math.hypot(ox, oz);
       if (od < 1.1 && od > .001) { g.position.x += ox / od * (1.1 - od) * .5; g.position.z += oz / od * (1.1 - od) * .5; }
     }
-    const q = { x: g.position.x, z: g.position.z }; resolve(q, .5); g.position.x = q.x; g.position.z = q.z;
+    _sq.x = g.position.x; _sq.z = g.position.z; resolve(_sq, .5); g.position.x = _sq.x; g.position.z = _sq.z;
     const walking = mv !== 0 || st !== 0, sw = walking ? Math.sin(e.t * (c.melee ? 12 : 8)) * .7 : 0;
     e.legL.rotation.x = sw; e.legR.rotation.x = -sw;
 
@@ -123,24 +128,24 @@ export function updateEnemies(dt) {
         if (e.fireCD <= 0) {
           e.fireCD = rand(c.fireMin, c.fireMax);
           const Tt = Math.max(.5, dist / 13), sy = 1.9;
-          const vel = new T.Vector3((P.pos.x - g.position.x) / Tt, ((P.pos.y + 1) - sy + .5 * 14 * Tt * Tt) / Tt, (P.pos.z - g.position.z) / Tt);
-          throwDynamite(new T.Vector3(g.position.x, sy, g.position.z), vel, false, Tt + .35, 4.5, e.dmg);
+          throwDynamite(g.position.x, sy, g.position.z, (P.pos.x - g.position.x) / Tt, ((P.pos.y + 1) - sy + .5 * 14 * Tt * Tt) / Tt, (P.pos.z - g.position.z) / Tt, false, Tt + .35, 4.5, e.dmg);
           sfxTick(500, .12);
         }
       }
     } else if (e.los && dist < 60) {
       e.fireCD -= dt;
       if (e.fireCD < .7) targetAim = -1.45;
-      const from = new T.Vector3(g.position.x, 1.35, g.position.z), eye = new T.Vector3(P.pos.x, P.pos.y + 1.4, P.pos.z);
-      if (c.laser && e.fireCD < 1.1 && e.fireCD > 0) tracer(from, eye, 0xff2020);
+      const fx0 = g.position.x, fy0 = 1.35, fz0 = g.position.z, ex = P.pos.x, ey = P.pos.y + 1.4, ez = P.pos.z;
+      if (c.laser && e.fireCD < 1.1 && e.fireCD > 0) tracer(fx0, fy0, fz0, ex, ey, ez, 0xff2020);
       if (e.fireCD <= 0) {
         e.fireCD = rand(c.fireMin, c.fireMax) - Math.min(.6, G.wave * .04);
         const pt = Math.max(.2, Math.min(c.accMax || .65, c.acc - dist * (c.falloff === undefined ? .018 : c.falloff)))
           * (P.speed > .5 ? .8 : 1) * (P.ground ? 1 : .7) * (P.mount ? .85 : 1);
         const hit = Math.random() < pt;
-        const aim = new T.Vector3(eye.x + (hit ? 0 : rand(-1.4, 1.4)), eye.y + (hit ? 0 : rand(-.6, .6)), eye.z + (hit ? 0 : rand(-1.4, 1.4)));
-        tracer(from.clone().addScaledVector(aim.clone().sub(from).normalize(), .9), aim, 0xffd070);
-        burst(from, 0xffc060, 3, 1.5); sfxShot(Math.max(.05, .5 - dist * .01), 500);
+        const ax = ex + (hit ? 0 : rand(-1.4, 1.4)), ay = ey + (hit ? 0 : rand(-.6, .6)), az = ez + (hit ? 0 : rand(-1.4, 1.4));
+        const adx = ax - fx0, ady = ay - fy0, adz = az - fz0, al = Math.hypot(adx, ady, adz) || 1;
+        tracer(fx0 + adx / al * .9, fy0 + ady / al * .9, fz0 + adz / al * .9, ax, ay, az, 0xffd070);
+        burst(fx0, fy0, fz0, 0xffc060, 3, 1.5); sfxShot(Math.max(.05, .5 - dist * .01), 500);
         if (hit) hurtPlayer(e.dmg);
       }
     }

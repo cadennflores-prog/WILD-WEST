@@ -39,13 +39,13 @@ registerWeapon({
   }
 });
 
-const _o = new T.Vector3(), _d = new T.Vector3();
+const _o = new T.Vector3(), _d = new T.Vector3(); // reused for every throw
 registerWeapon({
   id: 'dynamite', name: 'Dynamite', slot: 4, magSize: 1, startReserve: 3, reserveMax: 6, pickup: 1,
   cd: .8, reloadTime: .9, pellets: 0, spread: 0, damage: 0, headDamage: 0, kick: .6, muzzle: .2, sound: null,
   fire() {
     camera.getWorldPosition(_o); camera.getWorldDirection(_d);
-    throwDynamite(_o.clone().addScaledVector(_d, .6), _d.clone().multiplyScalar(17).add(new T.Vector3(0, 3.5, 0)), true, 2.0, 7, 130);
+    throwDynamite(_o.x + _d.x * .6, _o.y + _d.y * .6, _o.z + _d.z * .6, _d.x * 17, _d.y * 17 + 3.5, _d.z * 17, true, 2.0, 7, 130);
   },
   build() {
     const g = new T.Group(), red = lm(0xcc2222), twine = lm(0xd8c890);

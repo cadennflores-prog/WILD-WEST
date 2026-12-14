@@ -50,10 +50,10 @@ modes.duel = {
       if (D.t <= 0 && !e.dead) {
         const first = D.shots === 0; D.shots++; D.t = .85;
         const hit = Math.random() < Math.min(.85, (first ? .55 : .6) + G.wave * .04);
-        const from = new T.Vector3(0, 1.35, -8), to = new T.Vector3(P.pos.x + (hit ? 0 : rand(-1.2, 1.2)), 1.4, P.pos.z);
-        const aim = to.clone().sub(from).normalize();
-        tracer(from.clone().addScaledVector(aim, .9), to, 0xffd070);
-        burst(from, 0xffc060, 3, 1.5); sfxShot(.6, 600);
+        const tx = P.pos.x + (hit ? 0 : rand(-1.2, 1.2)), ty = 1.4, tz = P.pos.z;
+        const dx = tx, dy = ty - 1.35, dz = tz + 8, dl = Math.hypot(dx, dy, dz) || 1;
+        tracer(dx / dl * .9, 1.35 + dy / dl * .9, -8 + dz / dl * .9, tx, ty, tz, 0xffd070);
+        burst(0, 1.35, -8, 0xffc060, 3, 1.5); sfxShot(.6, 600);
         if (hit) hurtPlayer(e.cfg.dmg);
       }
     } else if (D.st === 'won') {

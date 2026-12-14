@@ -1,6 +1,6 @@
 // player.js - input, movement, and the weapon system.
 // Mods add guns with registerWeapon(def). See mods/weapons.js for examples.
-import { THREE, scene, camera, canvas, $, rand, P, G, keys, enemies, solids, hooks, ray, resolve, lm } from './core.js';
+import { THREE, camera, canvas, $, rand, P, G, keys, enemies, solids, hooks, ray, resolve, lm } from './core.js';
 import { burst } from './fx.js';
 import { audio, sfxShot, sfxTick, sfxHit } from './audio.js';
 import { damageEnemy } from './combat.js';
@@ -101,7 +101,9 @@ export function startReload() {
   if (P.reload > 0 || w.mag >= w.magSize || w.reserve <= 0) return;
   P.reload = w.reloadTime; sfxTick(500, .15);
 }
-const _o = new T.Vector3(), _d = new T.Vector3();
+// reusable scratch objects: nothing is allocated per shot
+const _o = new T.Vector3(), _d = new T.Vector3(), _base = new T.Vector3(), targets = [];
+const hitEl = $('hit'); let hitT = 0;
 function shoot() {
   const w = getWeapon();
   if (P.cd > 0 || P.reload > 0) return;
@@ -114,12 +116,13 @@ function shoot() {
 }
 function hitscan(w) {
   const spread = w.spread + (P.speed > .5 ? .01 : 0) + (P.ground ? 0 : .02) + (P.mount && P.speed > .5 ? .012 : 0);
-  camera.getWorldPosition(_o);
-  const base = camera.getWorldDirection(new T.Vector3());
-  const targets = solids.slice(); for (const e of enemies) if (!e.dead) for (const p of e.parts) targets.push(p);
+  camera.getWorldPosition(_o); camera.getWorldDirection(_base);
+  targets.length = 0;
+  for (let i = 0; i < solids.length; i++) targets.push(solids[i]);
+  for (let i = 0; i < enemies.length; i++) { const e = enemies[i]; if (!e.dead) for (let j = 0; j < e.parts.length; j++) targets.push(e.parts[j]); }
   let marker = null;
   for (let i = 0; i < w.pellets; i++) {
-    _d.copy(base); _d.x += rand(-spread, spread); _d.y += rand(-spread, spread); _d.z += rand(-spread, spread); _d.normalize();
+    _d.copy(_base); _d.x += rand(-spread, spread); _d.y += rand(-spread, spread); _d.z += rand(-spread, spread); _d.normalize();
     ray.set(_o, _d); ray.far = w.range || 140;
     const hits = ray.intersectObjects(targets, false);
     if (!hits.length) continue;
@@ -127,14 +130,14 @@ function hitscan(w) {
     if (en && !en.dead) {
       const head = h.object.userData.tag === 'head';
       const fall = w.falloff ? Math.max(.15, 1 - h.distance / w.falloff) : 1;
-      burst(h.point, 0xa01818, 4, 2.5);
+      burst(h.point.x, h.point.y, h.point.z, 0xa01818, 4, 2.5);
       damageEnemy(en, (head ? w.headDamage : w.damage) * fall * (en.cfg.boss && head ? .7 : 1), head);
       marker = marker === 'head' ? 'head' : (head ? 'head' : 'body');
-    } else burst(h.point, 0xe8c48a, 3, 2.5);
+    } else burst(h.point.x, h.point.y, h.point.z, 0xe8c48a, 3, 2.5);
   }
   if (marker) {
     sfxHit(marker === 'head');
-    const hm = $('hit'); hm.className = 'on' + (marker === 'head' ? ' head' : ''); setTimeout(() => hm.className = '', 90);
+    hitEl.className = 'on' + (marker === 'head' ? ' head' : ''); hitT = .09;
   }
 }
 
@@ -155,6 +158,7 @@ export function updatePlayer(dt) {
   resolve(P.pos, m ? m.radius : .5);
   P.pos.x = Math.max(-85, Math.min(85, P.pos.x)); P.pos.z = Math.max(-72, Math.min(55, P.pos.z));
   if (P.cd > 0) P.cd -= dt;
+  if (hitT > 0) { hitT -= dt; if (hitT <= 0) hitEl.className = ''; }
   if (P.reload > 0) {
     P.reload -= dt;
     if (P.reload <= 0) { const take = Math.min(w.magSize - w.mag, w.reserve); w.mag += take; w.reserve -= take; P.reload = 0; sfxTick(800, .15); }
