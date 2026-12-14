@@ -15,17 +15,21 @@ const street = new T.Mesh(new T.PlaneGeometry(15, 150), new T.MeshLambertMateria
 street.rotation.x = -Math.PI / 2; street.position.set(0, 0.02, -20); street.receiveShadow = true; scene.add(street);
 
 /* ---------- batching helpers (run once at load) ---------- */
-const batches = new Map();
+const batches = new Map(), chunks = [], CH = 48;   // world is split into 48x48 unit chunks
 function M(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
   return new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
 }
 const mul = (a, b) => new T.Matrix4().multiplyMatrices(a, b);
 /** queue a static piece. inst=true -> InstancedMesh (same geometry repeated); else merged by material */
 function add(geo, mat, m, inst, shadow = true) {
-  const key = (inst ? geo.uuid : 'merge') + '|' + mat.uuid + '|' + shadow;
+  const x = m.elements[12], y = m.elements[13], z = m.elements[14];
+  const key = (inst ? geo.uuid : 'merge') + '|' + mat.uuid + '|' + shadow + '|' + Math.floor(x / CH) + ',' + Math.floor(z / CH);
   let b = batches.get(key);
-  if (!b) { b = { geo, mat, inst, shadow, list: [] }; batches.set(key, b); }
+  if (!b) { b = { geo, mat, inst, shadow, list: [], min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] }; batches.set(key, b); }
   b.list.push({ geo, m });
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  const r = geo.boundingSphere.radius * m.getMaxScaleOnAxis(), c = [x, y, z];
+  for (let i = 0; i < 3; i++) { if (c[i] - r < b.min[i]) b.min[i] = c[i] - r; if (c[i] + r > b.max[i]) b.max[i] = c[i] + r; }
 }
 function mergeGeos(list) {
   const pos = [], nor = [], uv = []; let n = 0;
@@ -54,6 +58,8 @@ function flush() {
     mesh.frustumCulled = false;            // r128 InstancedMesh culls by the single-instance bounds, so disable
     mesh.matrixAutoUpdate = false; mesh.updateMatrix();
     scene.add(mesh);
+    const mn = b.min, mx = b.max;
+    chunks.push({ mesh, x: (mn[0] + mx[0]) / 2, y: (mn[1] + mx[1]) / 2, z: (mn[2] + mx[2]) / 2, r: Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) / 2 });
   }
   batches.clear();
 }
@@ -168,6 +174,21 @@ for (let i = 0; i < 22; i++) {
   add(mesa ? new T.CylinderGeometry(rad * .8, rad, h, 8) : new T.ConeGeometry(rad, h, 6), mesaMat, M(Math.cos(a) * r, h / 2 - 1, Math.sin(a) * r), false, false);
 }
 flush();
+
+/* ---------- chunk culling: hide chunks beyond the chunk distance or outside the camera view ---------- */
+const _fr = new T.Frustum(), _pm = new T.Matrix4(), _inv = new T.Matrix4(), _sph = new T.Sphere();
+export function updateChunks(camera, dist) {
+  camera.updateMatrixWorld();
+  _inv.copy(camera.matrixWorld).invert(); _pm.multiplyMatrices(camera.projectionMatrix, _inv); _fr.setFromProjectionMatrix(_pm);
+  const px = camera.position.x, pz = camera.position.z;
+  for (let i = 0; i < chunks.length; i++) {
+    const c = chunks[i], d = Math.hypot(c.x - px, c.z - pz) - c.r;
+    let vis = d < dist;
+    // chunks near the player stay on even if off-screen, so their shadows don't pop
+    if (vis && d > 40) { _sph.center.set(c.x, c.y, c.z); _sph.radius = c.r + 2; vis = _fr.intersectsSphere(_sph); }
+    c.mesh.visible = vis;
+  }
+}
 
 /* ---------- tumbleweeds: one InstancedMesh, updated with reusable temps ---------- */
 const NW = 8, weeds = [];

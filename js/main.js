@@ -2,7 +2,8 @@
 // Modules: core (state) · world · fx · audio · combat · enemies · player · ui
 // Mods:    mods/waves (survival mode) · mods/duel (duel mode) · mods/weapons · mods/horse · mods/enemytypes
 import { THREE, scene, camera, renderer, sky, sun, sunDir, $, P, G, enemies, hooks, modes } from './core.js';
-import { updateWorld } from './world.js';
+import { updateWorld, updateChunks } from './world.js';
+import { initSettings, getDistance } from './settings.js';
 import { updateFX, clearFX } from './fx.js';
 import { audio } from './audio.js';
 import { updatePickups, updateProjectiles, clearProjectiles, clearPickups } from './combat.js';
@@ -37,6 +38,7 @@ $('startBtn').onclick = () => { audio(); begin('waves'); };
 $('duelBtn').onclick = () => { audio(); begin('duel'); };
 $('againBtn').onclick = () => { audio(); begin(G.mode); };
 $('menuBtn').onclick = () => { G.state = 'menu'; $('over').classList.remove('on'); $('hud').style.display = 'none'; $('menu').classList.add('on'); };
+initSettings();
 $('resumeBtn').onclick = () => { audio(); setPaused(false); };
 
 /* ---------- FPS counter (press F to hide/show) ---------- */
@@ -76,6 +78,7 @@ function frame() {
   }
   gunRoot.visible = G.state === 'play';
   updateWorld(raw);
+  updateChunks(camera, getDistance());
   // Snap the light to a 1-unit grid so the shadow map does not shimmer while the player moves
   const sx = Math.round(P.pos.x), sz = Math.round(P.pos.z);
   sun.position.set(sx + sunDir.x * 80, sunDir.y * 80, sz + sunDir.z * 80);

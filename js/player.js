@@ -68,6 +68,7 @@ addEventListener('keydown', e => {
   if (G.state !== 'play') return;
   if (e.code === 'KeyR') startReload();
   if (e.code === 'KeyQ' && G.deadeye <= 0 && G.charge >= 100) { G.deadeye = 4; G.charge = 0; }
+  if ($('settings').classList.contains('on')) return;
   if (e.code === 'KeyP' || (e.code === 'Escape' && !lockMode)) setPaused(!G.paused);
   if (/^Digit[1-9]$/.test(e.code)) { const n = +e.code.slice(5) - 1; setWeapon(weapons.findIndex(w => w.slot === n + 1)); }
   hooks.key.forEach(f => f(e.code));
