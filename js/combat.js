@@ -39,7 +39,7 @@ export function gameOver() {
 }
 
 /* ---------- pickups (pooled: meshes are reused, shared geometry/material) ---------- */
-const pkGeo = { ammo: new T.BoxGeometry(.45, .3, .3), hp: new T.CylinderGeometry(.1, .14, .5, 8) };
+const pkGeo = { ammo: new T.BoxGeometry(.45, .3, .3), hp: new T.CylinderGeometry(.1, .14, .5, 6) };
 const pkMat = {
   ammo: new T.MeshLambertMaterial({ color: 0xd9801f, emissive: 0x552200 }),
   hp: new T.MeshLambertMaterial({ color: 0x3a8a3a, emissive: 0x113a11 })
@@ -84,7 +84,7 @@ export function explode(px, py, pz, radius, dmg, byPlayer) {
 }
 
 /* ---------- thrown dynamite (pool of 16 pre-built sticks) ---------- */
-const stickGeo = new T.CylinderGeometry(.05, .05, .26, 8), sparkGeo = new T.SphereGeometry(.04, 6, 6);
+const stickGeo = new T.CylinderGeometry(.05, .05, .26, 6), sparkGeo = new T.SphereGeometry(.04, 4, 4);
 const stickMat = new T.MeshLambertMaterial({ color: 0xcc2222, emissive: 0x440000 }), sparkMat = new T.MeshBasicMaterial({ color: 0xffd040 });
 const MAXD = 16, dPool = [], dFree = [], dActive = [];
 for (let i = 0; i < MAXD; i++) {

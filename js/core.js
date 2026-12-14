@@ -25,7 +25,7 @@ addEventListener('resize', () => {
 });
 
 export const sunDir = new T.Vector3(0.8, 0.34, 0.45).normalize();
-export const sky = new T.Mesh(new T.SphereGeometry(400, 32, 16), new T.ShaderMaterial({
+export const sky = new T.Mesh(new T.SphereGeometry(400, 16, 10), new T.ShaderMaterial({
   side: T.BackSide, depthWrite: false, fog: false,
   uniforms: { sunDir: { value: sunDir } },
   vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',

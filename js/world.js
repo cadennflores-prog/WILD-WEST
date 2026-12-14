@@ -58,7 +58,7 @@ function flush() {
   batches.clear();
 }
 /* invisible ray-cast proxy (never added to the scene, so it costs no draw call) */
-const unitBox = new T.BoxGeometry(1, 1, 1), unitCyl = new T.CylinderGeometry(1, 1, 1, 10), proxyMat = new T.MeshBasicMaterial();
+const unitBox = new T.BoxGeometry(1, 1, 1), unitCyl = new T.CylinderGeometry(1, 1, 1, 8), proxyMat = new T.MeshBasicMaterial();
 function proxy(geo, m) {
   const p = new T.Mesh(geo, proxyMat); p.matrixAutoUpdate = false; p.matrix.copy(m); p.matrixWorld.copy(m); p.visible = false;
   solids.push(p); return p;
@@ -102,16 +102,16 @@ for (const [z, w, d, h, c, s] of defsR) building(8 + d / 2, z, w, d, h, c, s, -M
   const x = 26, z = -50, Gm = M(x, 0, z), wd = lm(0x4b2d17), c = (a, b, d) => mul(Gm, M(a, b, d));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(box(.4, 8, .4), wd, c(sx * 2, 4, sz * 2));
   add(box(5, .3, 5), wd, c(0, 8.1, 0));
-  add(new T.CylinderGeometry(2.4, 2.4, 3.2, 16), lm(0x6b4a2c), c(0, 9.8, 0));
-  add(new T.ConeGeometry(2.8, 1.4, 16), lm(0x3a2412), c(0, 12.1, 0));
+  add(new T.CylinderGeometry(2.4, 2.4, 3.2, 10), lm(0x6b4a2c), c(0, 9.8, 0));
+  add(new T.ConeGeometry(2.8, 1.4, 10), lm(0x3a2412), c(0, 12.1, 0));
   addCollider(x - 2.3, x + 2.3, z - 2.3, z + 2.3);
   proxy(unitBox, M(x, 4, z, 0, 0, 0, 4.4, 8, 4.4));
 })();
 
 /* ---------- repeated props: instanced ---------- */
-const barrelGeo = new T.CylinderGeometry(.45, .5, 1.1, 12), ringGeo = new T.TorusGeometry(.48, .03, 6, 14), crateGeo = new T.BoxGeometry(1, 1, 1);
-const cactusTrunk = new T.CylinderGeometry(.28, .32, 2.6, 8), armH = new T.CylinderGeometry(.16, .16, .8, 6), armV = new T.CylinderGeometry(.15, .15, .9, 6);
-const rockGeo = new T.DodecahedronGeometry(1, 0), branchGeo = new T.CylinderGeometry(.05, .1, 1.5, 5), treeTrunk = new T.CylinderGeometry(.14, .28, 3.4, 6);
+const barrelGeo = new T.CylinderGeometry(.45, .5, 1.1, 8), ringGeo = new T.TorusGeometry(.48, .03, 4, 10), crateGeo = new T.BoxGeometry(1, 1, 1);
+const cactusTrunk = new T.CylinderGeometry(.28, .32, 2.6, 6), armH = new T.CylinderGeometry(.16, .16, .8, 5), armV = new T.CylinderGeometry(.15, .15, .9, 5);
+const rockGeo = new T.DodecahedronGeometry(1, 0), branchGeo = new T.CylinderGeometry(.05, .1, 1.5, 4), treeTrunk = new T.CylinderGeometry(.14, .28, 3.4, 5);
 const barrelMat = lm(0x6a4222), ringMat = lm(0x222222), crateMat = lm(0xffffff, plankTex('#8d6a3c')), cactusMat = lm(0x4f7a3a), rockMat = lm(0xb78a5e), deadWood = lm(0x4a3a2a);
 function barrel(x, z) {
   add(barrelGeo, barrelMat, M(x, .55, z), true);
@@ -165,7 +165,7 @@ for (let i = 0; i < 7; i++) { const x = rand(-80, 80), z = rand(-70, 50); if (Ma
 const mesaMat = lm(0xb4603a);
 for (let i = 0; i < 22; i++) {
   const a = i / 22 * Math.PI * 2 + rand(-.1, .1), r = rand(170, 230), mesa = Math.random() < .5, h = rand(18, 46), rad = rand(12, 30);
-  add(mesa ? new T.CylinderGeometry(rad * .8, rad, h, 10) : new T.ConeGeometry(rad, h, 7), mesaMat, M(Math.cos(a) * r, h / 2 - 1, Math.sin(a) * r), false, false);
+  add(mesa ? new T.CylinderGeometry(rad * .8, rad, h, 8) : new T.ConeGeometry(rad, h, 6), mesaMat, M(Math.cos(a) * r, h / 2 - 1, Math.sin(a) * r), false, false);
 }
 flush();
 

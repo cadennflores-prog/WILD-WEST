@@ -35,7 +35,7 @@ export const gunRoot = new T.Group();
 const GUNBASE = new T.Vector3(.2, -.2, -.42);
 gunRoot.position.copy(GUNBASE); camera.add(gunRoot);
 const flashLight = new T.PointLight(0xffc060, 0, 12); flashLight.position.set(.2, -.1, -.9); camera.add(flashLight);
-const flash = new T.Mesh(new T.SphereGeometry(.05, 8, 8), new T.MeshBasicMaterial({ color: 0xffe090, transparent: true, opacity: .95, fog: false }));
+const flash = new T.Mesh(new T.SphereGeometry(.05, 5, 5), new T.MeshBasicMaterial({ color: 0xffe090, transparent: true, opacity: .95, fog: false }));
 flash.position.set(0, .02, -.4); flash.visible = false; gunRoot.add(flash);
 let flashT = 0, recoil = 0;
 
@@ -46,8 +46,8 @@ registerWeapon({
   build() {
     const g = new T.Group(), metal = lm(0x555a60), wood = lm(0x5a3418), brass = lm(0xb8903a);
     const add = (geo, m, x, y, z, rx) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; g.add(o); return o; };
-    add(new T.CylinderGeometry(.018, .02, .34, 8), metal, 0, .02, -.2, Math.PI / 2);
-    g.userData.drum = add(new T.CylinderGeometry(.036, .036, .09, 10), metal, 0, 0, -.02, Math.PI / 2);
+    add(new T.CylinderGeometry(.018, .02, .34, 6), metal, 0, .02, -.2, Math.PI / 2);
+    g.userData.drum = add(new T.CylinderGeometry(.036, .036, .09, 6), metal, 0, 0, -.02, Math.PI / 2);
     add(new T.BoxGeometry(.04, .06, .14), metal, 0, 0, .03);
     add(new T.BoxGeometry(.04, .12, .06), wood, 0, -.08, .1, .4);
     add(new T.BoxGeometry(.015, .04, .03), metal, 0, .045, .08, -.4);
